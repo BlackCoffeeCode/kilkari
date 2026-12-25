@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kilkari The Baby Shop, Mandsaur</title>
+<meta name="description" content="Kilkari The Baby Shop on Sahakari Bazar Road, Mandsaur. Clothes, toys, feeding, gifts and accessories for newborns and kids.">
+<meta name="theme-color" content="#a5dcf4">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28C5 20 3 14 5 9c2-5 9-5 11 0 2-5 9-5 11 0 2 5 0 11-11 19z' fill='%23ef6f86'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="brand" href="#top">Kilkari <span>The Baby Shop</span></a>
+  <nav aria-label="Main">
+    <a href="#clothes">Clothes</a><a href="#toys">Toys</a><a href="#more">Essentials</a><a href="#visit">Visit</a>
+  </nav>
+  <a class="btn small" href="tel:+916264057991">Call us</a>
+</header>
+
+<main>
+  <section id="top" class="hero">
+    <div class="stage" data-stage="letters"></div>
+    <div class="wrap herotext">
+      <h1>Har khushi ki awaaz</h1>
+      <div>
+        <p>Clothes, toys, feeding and gifts for newborns and kids, all under one roof on Sahakari Bazar Road, Mandsaur.</p>
+        <p class="row"><a class="btn" href="#clothes">See the clothes</a><a class="btn line" href="#visit">Find the shop</a></p>
+        <p class="hint">Tap the letters. They giggle.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="clothes" class="clothes">
+    <div class="wrap split">
+      <div class="copy">
+        <h2>Pick an outfit, ask the price</h2>
+        <div class="item" aria-live="polite">
+          <h3 id="gname">Double-breasted tuxedo</h3>
+          <p id="gtext">Suits for weddings, parties and special occasions.</p>
+          <p class="size"><span>Sizes</span> <b id="gsize">2 to 6 years</b></p>
+        </div>
+        <label for="age">Your child’s age</label>
+        <select id="age">
+          <option value="">Choose an age</option>
+          <option>Newborn</option><option>Under 6 months</option><option>6 to 12 months</option>
+          <option>1 year</option><option>2 years</option><option>3 years</option><option>4 years</option>
+          <option>5 years</option><option>6 years</option><option>Older than 6</option>
+        </select>
+        <p class="row"><a class="btn" id="ask" href="https://wa.me/916264057991" target="_blank" rel="noopener">Ask price on WhatsApp</a>
+        <a class="link" id="reel" href="https://www.instagram.com/kilkari.mandsaur/" target="_blank" rel="noopener">Watch the reel</a></p>
+      </div>
+      <div class="show">
+        <div class="stage drag" data-stage="mobile"></div>
+        <div class="dots" id="dots" role="group" aria-label="Outfits"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="toys" class="toys">
+    <div class="wrap split flip">
+      <div class="stage" data-stage="plush"></div>
+      <div class="copy">
+        <h2>Soft toys that sing mantras</h2>
+        <p>Mantra soft toys play different mantra songs, so playtime is a gentle way to learn. Soft enough for bedtime too.</p>
+        <p class="hint">Tap a toy here to ring a little bell. The real mantras are in the shop.</p>
+        <p class="row"><a class="btn" href="https://wa.me/916264057991?text=Hi%20Kilkari%2C%20what%20is%20the%20price%20of%20the%20Mantra%20soft%20toys%3F" target="_blank" rel="noopener">Ask toy prices</a>
+        <a class="link" href="https://www.instagram.com/kilkari.mandsaur/reel/Dg9cYdYBkZP/" target="_blank" rel="noopener">Watch the reel</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="more" class="more">
+    <div class="wrap">
+      <h2>And everything else a baby needs</h2>
+      <ul class="four">
+        <li><div class="stage" data-stage="bottle"></div><h3>Feeding</h3><p>Bottles and everyday feeding needs.</p></li>
+        <li><div class="stage" data-stage="gift"></div><h3>Gifts</h3><p>For a naming day, a birthday or a first visit.</p></li>
+        <li><div class="stage" data-stage="shoes"></div><h3>Footwear</h3><p>Small shoes for first steps and after.</p></li>
+        <li><div class="stage" data-stage="pram"></div><h3>Accessories</h3><p>The useful extras, from newborn onwards.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="visit" class="visit">
+    <div class="wrap split">
+      <div class="copy">
+        <h2>Come see us in Nai Abadi</h2>
+        <address>Kilkari The Baby Shop<br>Sahakari Bazar Road, Nai Abadi<br>Mandsaur, Madhya Pradesh</address>
+        <p class="phone"><a href="tel:+916264057991">62640 57991</a></p>
+        <p class="row"><a class="btn" href="https://www.google.com/maps/search/?api=1&query=Kilkari+The+Baby+Shop+Sahakari+Bazar+Road+Nai+Abadi+Mandsaur" target="_blank" rel="noopener">Get directions</a>
+        <a class="btn line" href="https://chat.whatsapp.com/ErNiPp4W3ujBPrYC7tpdRn" target="_blank" rel="noopener">Join the WhatsApp group</a></p>
+      </div>
+      <div class="stage" data-stage="shop"></div>
+    </div>
+    <footer class="wrap">
+      <p>Every smile, we care.</p>
+      <p><a href="https://www.instagram.com/kilkari.mandsaur/" target="_blank" rel="noopener">@kilkari.mandsaur on Instagram</a></p>
+    </footer>
+  </section>
+</main>
+
+<script src="vendor/three.min.js"></script>
+<script src="models.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
