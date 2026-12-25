@@ -1,10 +1,14 @@
 /* Kilkari 3D models. Everything is built from code: no model files, no photos. */
+/* phones get plainer materials, fewer polygons and no live shadows */
+const LITE = matchMedia('(pointer:coarse)').matches || innerWidth < 820;
 const Models = (() => {
+  const q = (n, min = 8) => LITE ? Math.max(min, Math.round(n * .55)) : n;
   const T = THREE, V = (x, y, z = 0) => new T.Vector3(x, y, z);
   const C = { coral: '#f0647d', teal: '#1fa79f', sun: '#ffb81f', lav: '#9a78c9', ink: '#3a2420', white: '#ffffff', sky: '#6fc3ec', gold: '#e2a93b' };
 
   /* ---------- materials ---------- */
   const cache = {};
+  const plain = ({ clearcoat, clearcoatRoughness, sheen, sheenRoughness, sheenColor, ...o }) => new T.MeshStandardMaterial(o);
   const mat = (color, kind = 'toy', extra) => {
     const key = color + kind;
     if (!extra && cache[key]) return cache[key];
@@ -16,18 +20,19 @@ const Models = (() => {
       gold: { roughness: .35, metalness: .55, side: T.DoubleSide },
       glow: { emissive: new T.Color(color), emissiveIntensity: .75, roughness: .6 }
     }[kind];
-    const m = new T.MeshPhysicalMaterial({ color, ...o, ...extra });
+    const m = LITE ? plain({ color, ...o, ...extra }) : new T.MeshPhysicalMaterial({ color, ...o, ...extra });
+    if (!extra && kind !== 'glow') m.userData.kind = kind;
     return extra ? m : (cache[key] = m);
   };
   const mesh = (g, m, x = 0, y = 0, z = 0) => {
     const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o;
   };
   const group = (...kids) => { const g = new T.Group(); kids.flat().forEach(k => k && g.add(k)); return g; };
-  const ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = mesh(new T.SphereGeometry(r, 36, 26), m, x, y, z); o.scale.set(sx, sy, sz); return o; };
-  const cyl = (a, b, h, m, x, y, z, seg = 48) => mesh(new T.CylinderGeometry(a, b, h, seg), m, x, y, z);
+  const ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = mesh(r < .13 ? new T.SphereGeometry(r, 14, 10) : new T.SphereGeometry(r, q(36), q(26)), m, x, y, z); o.scale.set(sx, sy, sz); return o; };
+  const cyl = (a, b, h, m, x, y, z, seg = q(48)) => mesh(new T.CylinderGeometry(a, b, h, seg), m, x, y, z);
   const tube = (pts, r, m, smooth = true, caps = true) => {
     const curve = smooth && pts.length > 2 ? new T.CatmullRomCurve3(pts) : new T.LineCurve3(pts[0], pts[pts.length - 1]);
-    const g = group(mesh(new T.TubeGeometry(curve, smooth ? 48 : 2, r, 24), m));
+    const g = group(mesh(new T.TubeGeometry(curve, smooth ? (r < .07 ? 20 : q(48)) : 1, r, r < .07 ? 8 : q(24, 12)), m));
     if (caps) [pts[0], pts[pts.length - 1]].forEach(p => g.add(ball(r, m, p.x, p.y, p.z)));
     return g;
   };
@@ -35,7 +40,7 @@ const Models = (() => {
     const s = new T.Shape(), a = w / 2 - r, b = h / 2 - r;
     s.absarc(a, b, r, 0, Math.PI / 2); s.absarc(-a, b, r, Math.PI / 2, Math.PI);
     s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5); s.absarc(a, -b, r, Math.PI * 1.5, Math.PI * 2);
-    const bv = Math.min(r * .6, d * .3), g = new T.ExtrudeGeometry(s, { depth: d - bv * 2, bevelSize: bv, bevelThickness: bv, bevelOffset: -bv, bevelSegments: 4, curveSegments: 8 });
+    const bv = Math.min(r * .6, d * .3), g = new T.ExtrudeGeometry(s, { depth: d - bv * 2, bevelSize: bv, bevelThickness: bv, bevelOffset: -bv, bevelSegments: q(4, 2), curveSegments: q(8, 4) });
     g.translate(0, 0, -(d - bv * 2) / 2);
     return mesh(g, m, x, y, z);
   };
@@ -43,7 +48,7 @@ const Models = (() => {
     const s = new T.Shape();
     s.moveTo(0, -.9); s.bezierCurveTo(-.5, -.45, -1, -.1, -1, .35); s.bezierCurveTo(-1, .85, -.3, 1, 0, .45);
     s.bezierCurveTo(.3, 1, 1, .85, 1, .35); s.bezierCurveTo(1, -.1, .5, -.45, 0, -.9);
-    const g = new T.ExtrudeGeometry(s, { depth: .25, bevelSize: .22, bevelThickness: .28, bevelSegments: 8, curveSegments: 20 });
+    const g = new T.ExtrudeGeometry(s, { depth: .25, bevelSize: .22, bevelThickness: .28, bevelSegments: q(8, 4), curveSegments: q(20, 10) });
     g.translate(0, 0, -.12);
     const o = mesh(g, m, x, y, z); o.scale.setScalar(size); return o;
   };
@@ -58,7 +63,7 @@ const Models = (() => {
     k: [1.05, m => [tube([V(0, 0), V(0, 2.7)], R, m, false), tube([V(.1, .75), V(.98, 1.55)], R, m, false), tube([V(.4, 1), V(1.05, 0)], R, m, false)]],
     i: [0, m => [tube([V(0, 0), V(0, 1.45)], R, m, false), ball(R * 1.18, m, 0, 2.3, 0)]],
     l: [0, m => [tube([V(0, 0), V(0, 2.7)], R, m, false)]],
-    a: [1.35, m => { const t = mesh(new T.TorusGeometry(.7, R, 28, 72), m, .68, .72); t.scale.set(1, 1.02, 1); return [t, tube([V(1.36, 0), V(1.36, 1.45)], R, m, false)]; }],
+    a: [1.35, m => { const t = mesh(new T.TorusGeometry(.7, R, q(28), q(72)), m, .68, .72); t.scale.set(1, 1.02, 1); return [t, tube([V(1.36, 0), V(1.36, 1.45)], R, m, false)]; }],
     r: [.85, m => [tube([V(0, 0), V(0, 1.45)], R, m, false), tube([V(0, .75), V(.2, 1.2), V(.5, 1.42), V(.85, 1.42)], R, m)]],
     j: [0, m => [tube([V(0, 0), V(0, 1.45)], R, m, false), heart(.46, mat(C.coral), 0, 2.42, 0)]]
   };
@@ -108,6 +113,7 @@ const Models = (() => {
 
   /* ---------- cloth: lofted tubes with folds ---------- */
   function loft(keys, m, { folds = 0, amp = 0, from = 0, pow = 2.3, seg = 112, rows = 44, rep } = {}) {
+    if (LITE) { seg = folds > 30 ? 120 : folds ? 84 : Math.min(seg, 48); rows = Math.min(rows, 20); }
     const cv = new T.CatmullRomCurve3(keys.map(k => V(...k)), false, 'centripetal'), P = cv.getPoints(rows), pos = [], uv = [], idx = [];
     P.forEach((p, r) => {
       const v = r / rows, a = v < from ? 0 : amp * ((v - from) / (1 - from)) ** 1.2;
@@ -146,8 +152,8 @@ const Models = (() => {
   const cuffBand = (m, h = .16) => (len, r) => cyl(r * 1.08, r * 1.08, h, m, 0, -len + h / 2, 0);
   const hanger = color => { const m = mat(color); return group(tube([V(-.78, -.78), V(-.3, -.5), V(0, -.42), V(.3, -.5), V(.78, -.78)], .055, m), tube([V(0, -.42), V(0, -.18), V(.15, -.06), V(.12, .12), V(0, .16), V(-.1, .08)], .028, mat('#c9ced3', 'gold'))); };
   const fur = (pts, color, r = .13) => {
-    const n = pts.length * 7, im = new T.InstancedMesh(new T.IcosahedronGeometry(r, 1), mat(color, 'plush'), n), o = new T.Object3D(); let i = 0;
-    pts.forEach(p => { for (let k = 0; k < 7; k++) { o.position.set(p.x + (Math.random() - .5) * r * 1.9, p.y + (Math.random() - .5) * r * 1.9, p.z + (Math.random() - .5) * r * 1.9); o.rotation.set(Math.random() * 6, Math.random() * 6, 0); o.scale.set(.45 + Math.random() * .3, 1.1, .45 + Math.random() * .3); o.updateMatrix(); im.setMatrixAt(i++, o.matrix); } });
+    const per = LITE ? 3 : 7, n = pts.length * per, im = new T.InstancedMesh(new T.IcosahedronGeometry(r, 1), mat(color, 'plush'), n), o = new T.Object3D(); let i = 0;
+    pts.forEach(p => { for (let k = 0; k < per; k++) { o.position.set(p.x + (Math.random() - .5) * r * 1.9, p.y + (Math.random() - .5) * r * 1.9, p.z + (Math.random() - .5) * r * 1.9); o.rotation.set(Math.random() * 6, Math.random() * 6, 0); o.scale.set((.45 + Math.random() * .3) * (LITE ? 1.6 : 1), 1.1, (.45 + Math.random() * .3) * (LITE ? 1.6 : 1)); o.updateMatrix(); im.setMatrixAt(i++, o.matrix); } });
     im.castShadow = im.receiveShadow = true; return im;
   };
   const ring = (y, a, b, n, from = 0, to = Math.PI * 2) => Array.from({ length: n }, (_, i) => { const t = from + (to - from) * i / (n - 1); return V(Math.cos(t) * a, y, Math.sin(t) * b); });
@@ -157,7 +163,7 @@ const Models = (() => {
       c.beginPath(); c.moveTo(0, 42); c.bezierCurveTo(-46, 34, -36, -26, 6, -30); c.bezierCurveTo(26, -34, 34, -50, 24, -58); c.bezierCurveTo(56, -40, 44, 40, 0, 42); c.stroke();
       c.beginPath(); c.arc(4, 8, 11, 0, 7); c.fill(); c.beginPath(); c.arc(4, 8, 20, 0, 7); c.stroke(); c.restore(); });
     [[192, 74], [64, 202]].forEach(([x, y]) => { for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + Math.cos(i * 1.047) * 13, y + Math.sin(i * 1.047) * 13, 6, 0, 7); c.fill(); } });
-  }); t.wrapS = t.wrapT = T.RepeatWrapping; return new T.MeshPhysicalMaterial({ map: t, roughness: .5, sheen: .6, sheenRoughness: .4, side: T.DoubleSide }); };
+  }); t.wrapS = t.wrapT = T.RepeatWrapping; const o = { map: t, roughness: .5, sheen: .6, sheenRoughness: .4, side: T.DoubleSide }; return LITE ? plain(o) : new T.MeshPhysicalMaterial(o); };
 
   const garments = {
     tux() {
@@ -297,11 +303,51 @@ const Models = (() => {
     for (let i = 0; i < 13; i++) root.add(ball(.2, mat(i % 2 ? '#ffffff' : '#4fb4ea'), 3.62 + (i % 2) * .16, .15 + i * .24, 1.2 + (i % 3) * .1));
     const pot = group(cyl(.34, .25, .5, mat(C.sun), 0, .25, 0), ball(.55, mat('#3aa66a', 'plush'), 0, .95, 0), ball(.38, mat('#4dbd7c', 'plush'), .15, 1.45, .05)); pot.position.set(-3.75, 0, 1.6); root.add(pot);
     const moon = group(ball(.85, mat('#ffe9a8', 'glow', { emissiveIntensity: .35 }), 0, 0, 0, 1, 1, .7)), f = face(true); f.scale.setScalar(.75); f.position.z = .6; moon.add(f); moon.position.set(-2.9, 6.1, -1.2); root.add(moon);
-    const stars = Array.from({ length: 14 }, (_, i) => { const s = ball(.05 + (i % 3) * .025, mat('#fff3c4', 'glow'), [-4.4, -1.4, -.7, .1, .6, 1.3, 1.9, 2.5, 3.1, 3.7, 4.2, -4.1, .9, 3.3][i], [6.9, 6.8, 5.9, 6.5, 7.1, 5.8, 6.7, 6.1, 7.0, 5.9, 6.6, 5.6, 6.2, 6.4][i], -2); s.castShadow = false; root.add(s); return s; });
-    const lamp = new T.PointLight('#ffc87a', 14, 6, 1.6); lamp.position.set(0, 2.7, .6); root.add(lamp);
-    Object.assign(root.userData, { size: [9, 7.6], cy: 3.35, moon, stars, letters: w.userData.letters, hits: w.userData.letters, tilt: .12 });
+    Array.from({ length: 14 }, (_, i) => { const s = ball(.05 + (i % 3) * .025, mat('#fff3c4', 'glow'), [-4.4, -1.4, -.7, .1, .6, 1.3, 1.9, 2.5, 3.1, 3.7, 4.2, -4.1, .9, 3.3][i], [6.9, 6.8, 5.9, 6.5, 7.1, 5.8, 6.7, 6.1, 7.0, 5.9, 6.6, 5.6, 6.2, 6.4][i], -2); s.castShadow = false; root.add(s); return s; });
+    const lamp = new T.PointLight('#ffc87a', 14, 6, 1.6); const lampAt = new T.Object3D(); lampAt.position.set(0, 2.7, .6); root.add(lampAt);
+    Object.assign(root.userData, { size: [9, 7.6], cy: 3.35, moon, lamp, lampAt, letters: w.userData.letters, hits: w.userData.letters, tilt: .12 });
     return root;
   }
 
-  return { letters, mobile, plush, bottle, gift, shoes, pram, shop, order };
+  /* Join every rigid part into as few meshes as possible. Nodes that move on their own stay separate. */
+  const joined = {};
+  function join(root) {
+    const d = root.userData, keep = new Set([root, d.rock, d.sun, d.spin, d.spin1, d.cord, d.moon, ...(d.bl || []), ...(d.cl || []), ...(d.notes || [])]);
+    [...(d.letters || []), ...(d.toys || [])].forEach(l => keep.add(l).add(l.userData.inner));
+    (d.items || []).forEach(i => keep.add(i).add(i.userData.g));
+    root.traverse(o => o.userData.ear && keep.add(o));
+    root.updateMatrixWorld(true);
+    const sets = new Map(), gone = [];
+    root.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || o === d.cord) return;
+      let k = o; while (!keep.has(k)) k = k.parent;
+      const kind = LITE && o.material.userData.kind, id = (kind || o.material.uuid) + o.castShadow;
+      if (!sets.has(k)) sets.set(k, new Map());
+      const m = sets.get(k); if (!m.has(id)) m.set(id, { kind, list: [] }); m.get(id).list.push(o); gone.push(o);
+    });
+    sets.forEach((groups, k) => {
+      const inv = k.matrixWorld.clone().invert();
+      groups.forEach(({ kind, list }) => {
+        let nv = 0, ni = 0; list.forEach(o => { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
+        const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = kind && new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+        let v = 0, i = 0;
+        list.forEach(o => {
+          const g = o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)), n = g.attributes.position.count, c = o.material.color;
+          pos.set(g.attributes.position.array, v * 3); nor.set(g.attributes.normal.array, v * 3); uv.set(g.attributes.uv.array, v * 2);
+          if (col) for (let a = 0; a < n; a++) { col[(v + a) * 3] = c.r; col[(v + a) * 3 + 1] = c.g; col[(v + a) * 3 + 2] = c.b; }
+          if (g.index) for (let a = 0; a < g.index.count; a++) idx[i++] = g.index.array[a] + v; else for (let a = 0; a < n; a++) idx[i++] = v + a;
+          v += n;
+        });
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(idx, 1));
+        let m = list[0].material;
+        if (kind) { g.setAttribute('color', new T.BufferAttribute(col, 3)); m = joined[kind] ||= Object.assign(m.clone(), { color: new T.Color('#fff'), vertexColors: true }); }
+        const o = mesh(g, m); o.castShadow = list[0].castShadow; k.add(o);
+      });
+    });
+    gone.forEach(o => o.removeFromParent());
+    return root;
+  }
+  const all = { letters, mobile, plush, bottle, gift, shoes, pram, shop };
+  const build = k => join(all[k]());
+  return { build, letters, mobile, plush, bottle, gift, shoes, pram, shop, order };
 })();
